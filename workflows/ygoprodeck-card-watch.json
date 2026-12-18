@@ -1,0 +1,316 @@
+{
+  "name": "Watch YGOPRODeck Yu-Gi-Oh cards with Slack and Google Sheets",
+  "nodes": [
+    {
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -700,
+        -320
+      ],
+      "parameters": {
+        "width": 520,
+        "height": 360,
+        "content": "## Weekly YGOPRODeck card watch\n\nRuns the [Ygoprodeck Cards Scraper](https://apify.com/benthepythondev/ygoprodeck-cards-scraper) Actor on a schedule, compares every returned Yu-Gi-Oh card with the previous snapshot, and sends new, changed or removed cards to Slack plus Google Sheets rows.\n\n**Who it is for:** Yu-Gi-Oh collectors tracking a card or archetype, deck builders watching a new set or errata, and card shops or fan apps keeping a YGOPRODeck table in sync.\n\n**How it works:** set your query, cap and local filters below, attach an Apify token, run once to seed the snapshot, then activate the schedule. The snapshot lives in n8n workflow static data, so no database is needed.\n\n**Requirements:** an Apify API token and the Header Auth credential named `Authorization: Bearer YOUR_APIFY_TOKEN`. Replace the Slack webhook and Google Sheet placeholders before activating.\n\nCosts come from Apify pay-per-event pricing on the Actor page. On 18 December 2026 the Store page listed the Actor from $2.00 per 1,000 results; a 10-card run costs about $0.025 on the Free plan. Narrow `query` and `maxResults` to keep runs small."
+      }
+    },
+    {
+      "name": "Configure watch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -130,
+        -290
+      ],
+      "parameters": {
+        "width": 350,
+        "height": 220,
+        "content": "### 1. Configure watch\nEdit **Set watch settings**. Put a card name or partial name in `query` such as `dark magician`, `blue eyes` or `snake eye`. `maxResults` caps returned cards from 1 to 1000. `typeFilter`, `attributeFilter` and `archetypeFilter` filter rows locally after the Actor returns; separate multiple values with commas."
+      }
+    },
+    {
+      "name": "Weekly schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -440,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Set watch settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -180,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ygop00000001",
+              "name": "query",
+              "value": "dark magician",
+              "type": "string"
+            },
+            {
+              "id": "ygop00000002",
+              "name": "maxResults",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "ygop00000003",
+              "name": "typeFilter",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "ygop00000004",
+              "name": "attributeFilter",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "ygop00000005",
+              "name": "archetypeFilter",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "ygop00000006",
+              "name": "slackWebhookUrl",
+              "value": "https://hooks.slack.com/services/REPLACE/WITH/YOUR/WEBHOOK",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Authorize Apify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        100,
+        -290
+      ],
+      "parameters": {
+        "width": 340,
+        "height": 190,
+        "content": "### 2. Authorize Apify\nCreate an **HTTP Request** credential of type **Header Auth** with header name `Authorization` and value `Bearer YOUR_APIFY_TOKEN`. Select it on **Run Ygoprodeck Cards Scraper**. Never paste a token into the JSON export."
+      }
+    },
+    {
+      "name": "Run Ygoprodeck Cards Scraper",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        80,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/benthepythondev~ygoprodeck-cards-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ query: String($json.query || '').trim() || 'dark magician', maxResults: Math.max(1, Math.min(1000, Math.trunc(Number($json.maxResults) || 10))) }) }}",
+        "options": {
+          "timeout": 300000
+        }
+      }
+    },
+    {
+      "name": "Detect card changes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        340,
+        -290
+      ],
+      "parameters": {
+        "width": 380,
+        "height": 220,
+        "content": "### 3. Detect card changes\nThe Code node removes the Actor `no_results` marker, applies the local filters, flattens each card into one row and compares it with the stored snapshot. First run reports every returned card as new; later runs report new cards, changed card records and removed cards. Removed rows are only reported when the run returned more than 0 rows and fewer than `maxResults` rows, so a capped run or an empty response does not look like a drop. Filtered rows stay in the snapshot. If nothing changed it returns no items, so Slack and Sheets are skipped."
+      }
+    },
+    {
+      "name": "Compare card snapshot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        340,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const settings = $('Set watch settings').first().json;\nconst input = $input.all().map((item) => item.json);\nconst rows = [];\nfor (const entry of input) {\n  if (Array.isArray(entry)) {\n    for (const row of entry) rows.push(row);\n  } else if (entry && Array.isArray(entry.items)) {\n    for (const row of entry.items) rows.push(row);\n  } else if (entry && Array.isArray(entry.data)) {\n    for (const row of entry.data) rows.push(row);\n  } else if (entry && typeof entry === 'object') {\n    rows.push(entry);\n  }\n}\nconst clean = (value) => value === null || value === undefined ? '' : String(value).trim();\nconst splitFilter = (value) => String(value || '').split(',').map((part) => part.trim().toLowerCase()).filter(Boolean);\nconst isValid = (raw) => raw && typeof raw === 'object' && raw.status !== 'no_results' && clean(raw.id) && clean(raw.name);\nconst query = clean(settings.query) || 'dark magician';\nconst rawMax = Number(settings.maxResults);\nconst maxResults = Math.max(1, Math.min(1000, Number.isFinite(rawMax) ? Math.trunc(rawMax) : 10));\nconst typeFilters = splitFilter(settings.typeFilter);\nconst attributeFilters = splitFilter(settings.attributeFilter);\nconst archetypeFilters = splitFilter(settings.archetypeFilter);\nconst rawCount = rows.filter(isValid).length;\nconst rawIds = new Set(rows.filter(isValid).map((raw) => clean(raw.id)));\nconst normalize = (raw) => ({\n  card_id: clean(raw.id),\n  name: clean(raw.name),\n  card_type: clean(raw.type),\n  frame_type: clean(raw.frametype),\n  description: clean(raw.desc),\n  atk: clean(raw.atk),\n  def: clean(raw.def),\n  level: clean(raw.level),\n  race: clean(raw.race),\n  attribute: clean(raw.attribute),\n  archetype: clean(raw.archetype),\n  typeline: Array.isArray(raw.typeline) ? raw.typeline.map(clean).filter(Boolean).join(', ') : clean(raw.typeline),\n  card_images_id: clean(raw.card_images_id),\n  ygoprodeck_url: clean(raw.ygoprodeck_url),\n  source: clean(raw.source) || 'YGOPRODeck cards',\n  scraped_at: clean(raw.scraped_at),\n  query,\n});\nconst matchesFilters = (row) => {\n  if (typeFilters.length) {\n    const haystack = `${row.card_type} ${row.frame_type}`.toLowerCase();\n    if (!typeFilters.some((token) => haystack.includes(token))) return false;\n  }\n  if (attributeFilters.length && !attributeFilters.includes(row.attribute.toLowerCase())) return false;\n  if (archetypeFilters.length) {\n    const archetype = row.archetype.toLowerCase();\n    if (!archetypeFilters.some((token) => archetype.includes(token))) return false;\n  }\n  return true;\n};\nconst candidates = [];\nconst seenIds = new Set();\nfor (const raw of rows) {\n  if (!isValid(raw)) continue;\n  const row = normalize(raw);\n  if (seenIds.has(row.card_id)) continue;\n  if (!matchesFilters(row)) continue;\n  seenIds.add(row.card_id);\n  candidates.push(row);\n}\nif (!candidates.length) return [];\nconst staticData = $getWorkflowStaticData('global');\nconst previous = staticData.ygoprodeckCardsSeen && typeof staticData.ygoprodeckCardsSeen === 'object' && !Array.isArray(staticData.ygoprodeckCardsSeen) ? staticData.ygoprodeckCardsSeen : {};\nconst snapshotFields = ['card_id', 'name', 'card_type', 'frame_type', 'description', 'atk', 'def', 'level', 'race', 'attribute', 'archetype', 'typeline', 'card_images_id', 'ygoprodeck_url', 'source', 'scraped_at'];\nconst trackedFields = ['name', 'card_type', 'frame_type', 'description', 'atk', 'def', 'level', 'race', 'attribute', 'archetype', 'typeline', 'card_images_id', 'ygoprodeck_url'];\nconst snapshotOf = (row, queryValue) => {\n  const snap = {};\n  for (const field of snapshotFields) snap[field] = clean(row[field]);\n  snap.query = clean(queryValue) || clean(row.query);\n  snap.first_seen = clean(row.first_seen) || clean(row.scraped_at);\n  snap.last_seen = clean(row.last_seen) || clean(row.scraped_at);\n  return snap;\n};\nconst nextState = { ...previous };\nconst changes = [];\nfor (const row of candidates) {\n  const cardId = row.card_id;\n  const prev = previous[cardId];\n  const scraped = clean(row.scraped_at);\n  if (!prev || typeof prev !== 'object') {\n    changes.push({ ...row, change_type: 'new', changed_fields: [], previous: {}, first_seen: scraped, last_seen: scraped });\n    nextState[cardId] = snapshotOf({ ...row, first_seen: scraped, last_seen: scraped }, query);\n    continue;\n  }\n  const changed = [];\n  const previousValues = {};\n  for (const field of trackedFields) {\n    if (clean(prev[field]) !== clean(row[field])) {\n      changed.push(field);\n      previousValues[field] = clean(prev[field]);\n    }\n  }\n  const firstSeen = clean(prev.first_seen) || scraped;\n  if (!changed.length) {\n    const snap = snapshotOf(prev, clean(prev.query) || query);\n    snap.first_seen = firstSeen;\n    snap.last_seen = scraped;\n    nextState[cardId] = snap;\n    continue;\n  }\n  changes.push({ ...row, change_type: 'updated', changed_fields: changed, previous: previousValues, first_seen: firstSeen, last_seen: scraped });\n  const snap = snapshotOf(row, query);\n  snap.first_seen = firstSeen;\n  snap.last_seen = scraped;\n  nextState[cardId] = snap;\n}\nconst completeSnapshot = rawCount > 0 && rawCount < maxResults;\nif (completeSnapshot) {\n  for (const key of Object.keys(previous)) {\n    if (seenIds.has(key) || rawIds.has(key)) continue;\n    const prev = previous[key];\n    if (!prev || typeof prev !== 'object') continue;\n    const storedQuery = clean(prev.query);\n    if (storedQuery && storedQuery !== query) continue;\n    const snap = snapshotOf(prev, storedQuery || query);\n    changes.push({ ...snap, change_type: 'removed', changed_fields: [], previous: snap, first_seen: clean(prev.first_seen), last_seen: clean(prev.last_seen) });\n    delete nextState[key];\n  }\n}\nstaticData.ygoprodeckCardsSeen = nextState;\nif (!changes.length) return [];\nconst order = { new: 0, updated: 1, removed: 2 };\nchanges.sort((a, b) => (order[a.change_type] - order[b.change_type])\n  || a.name.toLowerCase().localeCompare(b.name.toLowerCase())\n  || a.card_id.localeCompare(b.card_id));\nconst counts = { new: 0, updated: 0, removed: 0 };\nfor (const change of changes) counts[change.change_type] = (counts[change.change_type] || 0) + 1;\nconst parts = [];\nfor (const label of ['new', 'updated', 'removed']) if (counts[label]) parts.push(`${counts[label]} ${label}`);\nconst subject = `YGOPRODeck card update: ${parts.join(', ')}`;\nconst lines = changes.map((change, index) => {\n  let status = change.change_type;\n  const changed = change.changed_fields || [];\n  if (status === 'updated' && changed.length) {\n    status = 'updated: ' + changed.map((field) => field === 'description'\n      ? 'description changed'\n      : `${field} ${clean(change.previous[field]) || '(empty)'} -> ${clean(change[field]) || '(empty)'}`).join(', ');\n  }\n  const meta = [\n    change.card_type || 'unknown type',\n    change.card_id || '',\n    change.atk ? `ATK ${change.atk}` : '',\n    change.def ? `DEF ${change.def}` : '',\n    change.attribute || '',\n    change.level ? `Level ${change.level}` : '',\n    change.race || '',\n  ].filter(Boolean);\n  const block = [`${index + 1}. ${change.name || '?'} (${status})`, meta.join(' | ')];\n  if (change.archetype) block.push(`archetype: ${change.archetype}`);\n  if (change.ygoprodeck_url) block.push(`YGOPRODeck page: ${change.ygoprodeck_url}`);\n  return block.join('\\n');\n});\nconst digest = `${subject}\\n\\n${lines.join('\\n\\n')}\\n\\nPowered by https://apify.com/benthepythondev/ygoprodeck-cards-scraper`;\nreturn [{ json: { count: changes.length, new_count: counts.new, updated_count: counts.updated, removed_count: counts.removed, subject, digest, slackWebhookUrl: settings.slackWebhookUrl, query, changes } }];\n"
+      }
+    },
+    {
+      "name": "Send Slack digest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.slackWebhookUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": {{ JSON.stringify($json.subject + '\\n\\n' + $json.digest) }}\n}",
+        "options": {
+          "timeout": 15000
+        }
+      }
+    },
+    {
+      "name": "Split card rows",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        660,
+        120
+      ],
+      "parameters": {
+        "fieldToSplitOut": "changes",
+        "options": {}
+      }
+    },
+    {
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        940,
+        120
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "YGOPRODeck Cards"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Deliver the digest",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        250
+      ],
+      "parameters": {
+        "width": 460,
+        "height": 140,
+        "content": "### 4. Deliver the digest\nReplace the Slack webhook URL in **Set watch settings** and the Google Sheet ID on **Append to Google Sheets**. Both destinations receive the same new, changed or removed cards; disable either node if you only need one."
+      }
+    }
+  ],
+  "connections": {
+    "Weekly schedule": {
+      "main": [
+        [
+          {
+            "node": "Set watch settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set watch settings": {
+      "main": [
+        [
+          {
+            "node": "Run Ygoprodeck Cards Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Ygoprodeck Cards Scraper": {
+      "main": [
+        [
+          {
+            "node": "Compare card snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare card snapshot": {
+      "main": [
+        [
+          {
+            "node": "Send Slack digest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split card rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split card rows": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "ygoprodeck-card-watch-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

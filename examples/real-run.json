@@ -1,0 +1,108 @@
+[
+  {
+    "id": 46986414,
+    "card_images_id": 46986414,
+    "name": "Dark Magician",
+    "type": "Normal Monster",
+    "atk": 2500,
+    "def": 2100,
+    "desc": "''The ultimate wizard in terms of attack and defense.''",
+    "race": "Spellcaster",
+    "level": 7,
+    "typeline": [
+      "Spellcaster",
+      "Normal"
+    ],
+    "archetype": "Dark Magician",
+    "attribute": "DARK",
+    "frametype": "normal",
+    "ygoprodeck_url": "https://ygoprodeck.com/card/dark-magician-4003",
+    "source": "YGOPRODeck cards",
+    "scraped_at": "2026-12-18T03:16:23.638685+00:00"
+  },
+  {
+    "id": 38033121,
+    "card_images_id": 38033121,
+    "name": "Dark Magician Girl",
+    "type": "Effect Monster",
+    "atk": 2000,
+    "def": 1700,
+    "desc": "Gains 300 ATK for every \"Dark Magician\" or \"Magician of Black Chaos\" in the GY.",
+    "race": "Spellcaster",
+    "level": 6,
+    "typeline": [
+      "Spellcaster",
+      "Effect"
+    ],
+    "archetype": "Dark Magician",
+    "attribute": "DARK",
+    "frametype": "effect",
+    "ygoprodeck_url": "https://ygoprodeck.com/card/dark-magician-girl-3219",
+    "source": "YGOPRODeck cards",
+    "scraped_at": "2026-12-18T03:16:23.638760+00:00"
+  },
+  {
+    "id": 43892408,
+    "card_images_id": 43892408,
+    "name": "Dark Magician Girl the Dragon Knight",
+    "type": "Fusion Monster",
+    "atk": 2600,
+    "def": 1700,
+    "desc": "\"Dark Magician Girl\" + 1 Dragon monster Must be Fusion Summoned with the above Fusion Materials or with \"The Eye of Timaeus\". Once per turn (Quick Effect): You can send 1 card from your hand to the GY, then target 1 face-up card on the field; destroy that target.",
+    "race": "Dragon",
+    "level": 7,
+    "typeline": [
+      "Dragon",
+      "Fusion",
+      "Effect"
+    ],
+    "archetype": "Dark Magician",
+    "attribute": "DARK",
+    "frametype": "fusion",
+    "ygoprodeck_url": "https://ygoprodeck.com/card/dark-magician-girl-the-dragon-knight-3746",
+    "source": "YGOPRODeck cards",
+    "scraped_at": "2026-12-18T03:16:23.638791+00:00"
+  },
+  {
+    "id": 2501624,
+    "card_images_id": 2501624,
+    "name": "Dark Magician Girl the Magician's Apprentice",
+    "type": "Effect Monster",
+    "atk": 2000,
+    "def": 1700,
+    "desc": "You can Special Summon this card (from your hand) by discarding 1 card, and if you do, this card's name becomes \"Dark Magician Girl\". You can only Special Summon \"Dark Magician Girl the Magician's Apprentice\" once per turn this way. If this card is Normal or Special Summoned: You can add 1 \"Shining Sarcophagus\" from your Deck to your hand. You can only use this effect of \"Dark Magician Girl the Magician's Apprentice\" once per turn. Gains 300 ATK for each monster that mentions \"Shining Sarcophagus\" in the GYs.",
+    "race": "Spellcaster",
+    "level": 6,
+    "typeline": [
+      "Spellcaster",
+      "Effect"
+    ],
+    "archetype": "Dark Magician",
+    "attribute": "DARK",
+    "frametype": "effect",
+    "ygoprodeck_url": "https://ygoprodeck.com/card/dark-magician-girl-the-magician-s-apprentice-14883",
+    "source": "YGOPRODeck cards",
+    "scraped_at": "2026-12-18T03:16:23.638835+00:00"
+  },
+  {
+    "id": 50725996,
+    "card_images_id": 50725996,
+    "name": "Dark Magician Knight",
+    "type": "Effect Monster",
+    "atk": 2500,
+    "def": 2100,
+    "desc": "Cannot be Normal Summoned/Set. Must be Special Summoned with \"Knight's Title\" and cannot be Special Summoned by other ways. When this card is Special Summoned: Target 1 card on the field; destroy that target.",
+    "race": "Warrior",
+    "level": 7,
+    "typeline": [
+      "Warrior",
+      "Effect"
+    ],
+    "archetype": "Dark Magician",
+    "attribute": "DARK",
+    "frametype": "effect",
+    "ygoprodeck_url": "https://ygoprodeck.com/card/dark-magician-knight-4322",
+    "source": "YGOPRODeck cards",
+    "scraped_at": "2026-12-18T03:16:23.638862+00:00"
+  }
+]

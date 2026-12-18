@@ -1,0 +1,33 @@
+# YGOPRODeck Card Watch with n8n
+
+> Importable n8n workflow and GitHub Action that run the Ygoprodeck Cards Scraper Apify Actor, keep a snapshot of card IDs from the YGOPRODeck API, report new, changed and removed Yu-Gi-Oh cards, and send a digest to Slack with optional Google Sheets rows.
+
+## Key facts
+
+- Workflow file: `workflows/ygoprodeck-card-watch.json`
+- Actor: https://apify.com/benthepythondev/ygoprodeck-cards-scraper
+- Business: apify, publisher benthepythondev
+- Purpose: track new or changed Yu-Gi-Oh card records by name query, with local type, attribute and archetype filters
+- Outputs: card_id, name, card_type, frame_type, description, atk, def, level, race, attribute, archetype, typeline, card_images_id, ygoprodeck_url, source, scraped_at, change_type, changed_fields, first_seen, last_seen, query
+- Change detection: snapshot keyed by card ID in n8n workflow static data (`ygoprodeckCardsSeen`) or a JSON state file for the GitHub Action; new, updated and removed cards; removals only on complete results
+- Deliveries: Slack incoming webhook, Google Sheets append, or a JSON file from the GitHub Action
+- Credentials: one Apify API token in a Header Auth credential. No YGOPRODeck API key, database or LLM key.
+- Price: Apify pay-per-event billing on the Actor page. On 18 December 2026 the Store page listed the Actor from $2.00 per 1,000 results and the Free plan event prices were $0.00005 per run start and $0.0025 per saved card.
+- Data source: public card records from the YGOPRODeck API v7 (`https://db.ygoprodeck.com/api/v7/cardinfo.php`). The API guide states a rate limit of 20 requests per 1 second and says the API is free to use. Card names, images, symbols and card text are copyright 4K Media Inc, a subsidiary of Konami Digital Entertainment, Inc.; this package is not affiliated with or endorsed by YGOPRODeck, 4K Media or Konami.
+
+## Files
+
+- [README.md](https://github.com/benthepythondev00/ygoprodeck-cards-scraper-n8n-workflow/blob/main/README.md): setup, inputs, outputs, cost and FAQ
+- [ygoprodeck-card-watch.json](https://github.com/benthepythondev00/ygoprodeck-cards-scraper-n8n-workflow/blob/main/workflows/ygoprodeck-card-watch.json): importable n8n workflow
+- [action.yml](https://github.com/benthepythondev00/ygoprodeck-cards-scraper-n8n-workflow/blob/main/action.yml): composite GitHub Action
+- [run_ygoprodeck_cards.py](https://github.com/benthepythondev00/ygoprodeck-cards-scraper-n8n-workflow/blob/main/scripts/run_ygoprodeck_cards.py): standard-library Python runner
+- [real-run.json](https://github.com/benthepythondev00/ygoprodeck-cards-scraper-n8n-workflow/blob/main/examples/real-run.json): five real rows from the live Actor run on 18 December 2026
+
+## Links
+
+- Ygoprodeck Cards Scraper Actor: https://apify.com/benthepythondev/ygoprodeck-cards-scraper
+- Apify Actor runs API: https://docs.apify.com/api/v2/act-runs-post
+- n8n HTTP Request node: https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/
+- YGOPRODeck API guide: https://ygoprodeck.com/api-guide/
+- YGOPRODeck about page and copyright notice: https://ygoprodeck.com/about/
+- GitHub Action metadata syntax: https://docs.github.com/en/actions/sharing-automations/creating-actions/metadata-syntax-for-github-actions

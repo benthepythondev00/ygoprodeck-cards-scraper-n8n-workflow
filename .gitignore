@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+*.log
+ygoprodeck-cards.json
+ygoprodeck-cards-state.json
+node_modules/

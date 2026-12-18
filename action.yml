@@ -1,0 +1,75 @@
+name: YGOPRODeck Cards Scraper
+description: Run the Ygoprodeck Cards Scraper Apify Actor and save card rows plus a plain-text digest for new, changed or removed Yu-Gi-Oh cards.
+author: benthepythondev
+branding:
+  icon: layers
+  color: red
+inputs:
+  apify_token:
+    description: Apify API token with permission to run Actors.
+    required: true
+  query:
+    description: Card name or partial name passed to the Actor, such as "dark magician", "blue eyes" or "snake eye".
+    required: false
+    default: dark magician
+  max_results:
+    description: Maximum cards returned by the Actor (1 to 1000).
+    required: false
+    default: '10'
+  type_filter:
+    description: Optional comma-separated local filter on card type or frame type, such as "Effect Monster, Fusion Monster".
+    required: false
+    default: ''
+  attribute_filter:
+    description: Optional comma-separated local filter on card attribute, such as "DARK, LIGHT".
+    required: false
+    default: ''
+  archetype_filter:
+    description: Optional comma-separated local substring filter on archetype, such as "Dark Magician, Blue-Eyes".
+    required: false
+    default: ''
+  state_file:
+    description: JSON file storing seen card snapshots so later runs report only new, changed or removed cards. Leave empty to report every card as new.
+    required: false
+    default: ygoprodeck-cards-state.json
+  output_path:
+    description: File path for the JSON array of changed card rows.
+    required: false
+    default: ygoprodeck-cards.json
+outputs:
+  count:
+    description: Number of new, changed or removed card rows returned.
+    value: ${{ steps.run.outputs.count }}
+  new_count:
+    description: Number of cards seen for the first time.
+    value: ${{ steps.run.outputs.new_count }}
+  updated_count:
+    description: Number of cards whose tracked fields changed.
+    value: ${{ steps.run.outputs.updated_count }}
+  removed_count:
+    description: Number of cards missing from a complete query result.
+    value: ${{ steps.run.outputs.removed_count }}
+  digest:
+    description: Plain-text digest of the changed cards, ready for Slack or email.
+    value: ${{ steps.run.outputs.digest }}
+  output_path:
+    description: Path of the written JSON file.
+    value: ${{ steps.run.outputs.output_path }}
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      env:
+        APIFY_TOKEN: ${{ inputs.apify_token }}
+        YGOPRODECK_QUERY: ${{ inputs.query }}
+        YGOPRODECK_MAX_RESULTS: ${{ inputs.max_results }}
+        YGOPRODECK_TYPE_FILTER: ${{ inputs.type_filter }}
+        YGOPRODECK_ATTRIBUTE_FILTER: ${{ inputs.attribute_filter }}
+        YGOPRODECK_ARCHETYPE_FILTER: ${{ inputs.archetype_filter }}
+        YGOPRODECK_STATE_FILE: ${{ inputs.state_file }}
+      run: |
+        python3 "${{ github.action_path }}/scripts/run_ygoprodeck_cards.py" \
+          --output "${{ inputs.output_path }}" \
+          --state-file "${{ inputs.state_file }}" \
+          --github-output "$GITHUB_OUTPUT"
